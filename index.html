@@ -1183,14 +1183,14 @@ let aiWarned = false;
 async function aiCall(q) {
   const url = aiAddr(); if (!url) return { err: 'Няма въведен адрес' };
   const hist = SB.sess ? SB.sess.words.filter(w => w.q && w.w).slice(-8).map(w => ({ q: w.q, a: w.w })) : [];
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
   let r;
   try {
     r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
       body: JSON.stringify({ question: q, tone: S.tone, len: S.len, place: PLACE_NAME[S.place] || '', history: hist }) });
   } catch (e) {
     clearTimeout(to);
-    return { err: e.name === 'AbortError' ? 'Духът не отговори навреме (12 сек).' : 'Няма връзка с Worker-а. Провери адреса и дали в Cloudflare е поставен новият worker.js.' };
+    return { err: e.name === 'AbortError' ? 'Духът не отговори навреме. Отвори адреса на Worker-а с ?test накрая, за да видиш причината.' : 'Няма връзка с Worker-а. Провери адреса и дали в Cloudflare е поставен новият worker.js.' };
   }
   clearTimeout(to);
   const txt = await r.text(); let d = null; try { d = JSON.parse(txt); } catch (e) { }
@@ -1198,6 +1198,7 @@ async function aiCall(q) {
   if (d.answer) return { a: String(d.answer).trim().slice(0, 40) || '…' };
   if (d.error === 'origin') return { err: 'ALLOWED_ORIGIN не съвпада. Трябва да е ' + location.origin + ' (или *).' };
   if (d.error === 'no_key') return { err: 'Липсва GEMINI_API_KEY в Cloudflare.' };
+  if (d.error === 'timeout') return { err: 'Gemini не отговори навреме – опитай пак след малко.' };
   if (d.error === 'upstream') return { err: 'Gemini отказа (' + d.status + ')' + (d.status === 429 ? ': изчерпан безплатен лимит – опитай след малко.' : d.status === 400 || d.status === 403 ? ': провери GEMINI_API_KEY.' : '') + (d.message ? ' ' + d.message : '') };
   return { err: 'Грешка: ' + (d.error || r.status) };
 }

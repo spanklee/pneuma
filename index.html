@@ -539,7 +539,9 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
     </section>
     <section class="glass grp">
       <h2>ЗВУК И ОБРАТНА ВРЪЗКА</h2>
-      <div class="srow"><div class="grow"><div class="t">Бял шум</div><div class="d">Атмосферен фон на Spirit Box</div><input type="range" id="noiseVol" min="0" max="1" step="0.05" aria-label="Сила на белия шум"></div><button class="sw" role="switch" data-k="noise" aria-label="Бял шум" type="button"><i></i></button></div>
+      <div class="srow"><div class="grow"><div class="t">Бял шум</div><div class="d">Сила на звука в Spirit Box</div><input type="range" id="noiseVol" min="0" max="1" step="0.05" aria-label="Сила на белия шум"></div><button class="sw" role="switch" data-k="noise" aria-label="Бял шум" type="button"><i></i></button></div>
+      <div class="srow"><div class="grow"><div class="t">Звук на Spirit Box</div><div class="d">Радио: шум, откъси от „гласове“ и тонове. Шум: само съскане.</div></div>
+        <select class="sel" id="sbModeSel" aria-label="Звук на Spirit Box" style="max-width:150px"><option value="radio">Радио сканиране</option><option value="static">Само шум</option></select></div>
       <div class="srow"><div class="grow"><div class="t">Вибрация</div><div class="d">При скок на сензора и получена дума</div></div><button class="sw" role="switch" data-k="haptic" aria-label="Вибрация" type="button"><i></i></button></div>
       <div class="srow"><div class="grow"><div class="t">Гласови въпроси</div><div class="d">Разпознаване на говор, докато държиш бутона</div></div><button class="sw" role="switch" data-k="voice" aria-label="Гласови въпроси" type="button"><i></i></button></div>
       <div class="srow"><div class="grow"><div class="t">Глас на духа</div><div class="d">Отговорът се изговаря, ако телефонът има български глас</div></div><button class="sw" role="switch" data-k="speak" aria-label="Глас на духа" type="button"><i></i></button></div>
@@ -651,7 +653,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('pneuma.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('pneuma.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const S = Object.assign({ noise: true, noiseVol: 0.5, haptic: true, voice: true, speak: true, tone: 'cryptic', len: 'short', baseline: 0, place: 'basement', aiUrl: '' }, LS.get('settings', {}));
+const S = Object.assign({ noise: true, noiseVol: 0.5, haptic: true, voice: true, speak: true, tone: 'cryptic', len: 'short', baseline: 0, place: 'basement', aiUrl: '', sbMode: 'radio' }, LS.get('settings', {}));
 const saveS = () => LS.set('settings', S);
 
 const IDB = {
@@ -717,14 +719,41 @@ function audioInit() {
   A.an = ctx.createAnalyser(); A.an.fftSize = 1024; A.an.smoothingTimeConstant = 0.5; A.td = new Float32Array(1024);
   A.bp.connect(A.chop); A.chop.connect(A.noiseGain); A.noiseGain.connect(A.an); A.an.connect(ctx.destination);
   const src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(A.bp); src.start();
+  // пращене (кратки щраквания)
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; A.cg = ctx.createGain(); A.cg.gain.value = 0;
+  const src2 = ctx.createBufferSource(); src2.buffer = b; src2.loop = true; src2.loopStart = 0.7; src2.connect(hp); hp.connect(A.cg); A.cg.connect(A.noiseGain); src2.start();
+  // „гласове“ от радиото – трион през два формантни филтъра (звучи като накъсана реч)
+  A.vo = ctx.createOscillator(); A.vo.type = 'sawtooth'; A.vo.frequency.value = 140;
+  A.f1 = ctx.createBiquadFilter(); A.f1.type = 'bandpass'; A.f1.Q.value = 8; A.f1.frequency.value = 700;
+  A.f2 = ctx.createBiquadFilter(); A.f2.type = 'bandpass'; A.f2.Q.value = 10; A.f2.frequency.value = 1200;
+  A.vg = ctx.createGain(); A.vg.gain.value = 0;
+  A.vo.connect(A.f1); A.vo.connect(A.f2); A.f1.connect(A.vg); A.f2.connect(A.vg); A.vg.connect(A.noiseGain); A.vo.start();
+  // тонове от станции, които се хващат за миг
+  A.to = ctx.createOscillator(); A.to.type = 'sine'; A.tg = ctx.createGain(); A.tg.gain.value = 0; A.to.connect(A.tg); A.tg.connect(A.noiseGain); A.to.start();
   A.fx = ctx.createGain(); A.fx.gain.value = 0.5; A.fx.connect(A.an);
   return ctx;
 }
 function noiseLevel(on, force) {
   if (!A.ctx) return;
-  const g = on && (S.noise || force) ? 0.05 + S.noiseVol * 0.45 : 0;
+  const g = on && (S.noise || force) ? 0.02 + S.noiseVol * 0.3 : 0;
   A.noiseGain.gain.setTargetAtTime(g, A.ctx.currentTime, 0.08); A.noiseOn = g > 0;
 }
+const VOWELS = [[800, 1200], [500, 900], [330, 800], [550, 1770], [300, 2250]];
+function sbStep() {
+  if (!A.ctx || !A.noiseOn || !A.vg) return;
+  const n = A.ctx.currentTime, T = 0.012, set = (g, v) => g.gain.setTargetAtTime(v, n, T), r = Math.random(), radio = S.sbMode !== 'static';
+  A.bp.frequency.setTargetAtTime(280 + Math.random() * 2900, n, 0.01); A.bp.Q.value = 0.5 + Math.random() * 2.5;
+  if (!radio || r < 0.5) { set(A.chop, 0.55 + Math.random() * 0.45); set(A.vg, 0); set(A.tg, 0); }
+  else if (r < 0.7) { // откъс от „глас“
+    const v = VOWELS[Math.floor(Math.random() * VOWELS.length)];
+    A.f1.frequency.setTargetAtTime(v[0], n, 0.02); A.f2.frequency.setTargetAtTime(v[1], n, 0.02);
+    A.vo.frequency.setTargetAtTime(95 + Math.random() * 130, n, 0.03);
+    set(A.chop, 0.2); set(A.vg, 0.5 + Math.random() * 0.4); set(A.tg, 0);
+  } else if (r < 0.8) { A.to.frequency.setTargetAtTime(220 + Math.random() * 700, n, 0.004); set(A.chop, 0.25); set(A.tg, 0.1); set(A.vg, 0); }
+  else { set(A.chop, 0.03); set(A.vg, 0); set(A.tg, 0); } // кратка тишина
+  if (Math.random() < 0.35) { A.cg.gain.setValueAtTime(0.5, n); A.cg.gain.setTargetAtTime(0, n + 0.008, 0.008); }
+}
+function sbQuiet() { if (!A.ctx || !A.vg) return; const n = A.ctx.currentTime; A.vg.gain.setTargetAtTime(0, n, 0.02); A.tg.gain.setTargetAtTime(0, n, 0.02); A.chop.gain.setTargetAtTime(0.8, n, 0.02); }
 function blipSound(strong) {
   if (!A.ctx) return; const ctx = A.ctx, t = ctx.currentTime;
   for (let k = 0; k < 3; k++) {
@@ -1170,7 +1199,7 @@ function spiritStart() {
   SB.sess = { id: 's' + Date.now(), n: nextN(), type: 'spirit', place: S.place, ts: Date.now(), t0: performance.now(), dur: 0, peak: 0, audio: false, fav: false, peaksRaw: [], marks: [], words: [] };
 }
 function spiritStop() {
-  if (!SB.on) return; SB.on = false; noiseLevel(false);
+  if (!SB.on) return; SB.on = false; noiseLevel(false); sbQuiet();
   $('#sbPower').setAttribute('aria-pressed', 'false'); $('#sbStatus').textContent = '○ СЕСИЯТА Е СПРЯНА'; $('#sbStatus').className = 'sub';
   const s = SB.sess; SB.sess = null;
   if (s && s.words.length) {
@@ -1263,9 +1292,9 @@ hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') ho
 
 function spiritFrame(t, dt) {
   if (SB.on && t - SB.stepT > SB.rate) {
-    SB.stepT = t;
+    SB.stepT = t - (Math.random() - 0.5) * SB.rate * 0.6;
     SB.freq = Math.random() < 0.15 ? 87.5 + Math.random() * 20.5 : SB.freq + 0.2; if (SB.freq > 108) SB.freq = 87.5;
-    if (A.ctx && A.noiseOn) { A.bp.frequency.setValueAtTime(250 + Math.random() * 3200, A.ctx.currentTime); A.chop.gain.setValueAtTime(Math.random() < 0.28 ? 0.12 : 1, A.ctx.currentTime); }
+    sbStep();
   }
   if (t - SB.txtT > 110) {
     SB.txtT = t;
@@ -1343,20 +1372,47 @@ async function recStop(save = true) {
   if (dur < 2) { toast('Записът е твърде кратък.'); renderSessions(); return; }
   const blob = new Blob(REC.chunks, { type: REC.mime });
   const peaks = resample(REC.peaks, 160);
-  // „аномалии“: най-силните моменти в записа
+  // силните моменти в записа (почукване, глас, шум)
   const cand = peaks.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); const picks = [];
-  for (const [v, i] of cand) { if (picks.length >= 3 || v < 0.35) break; if (picks.every(p => Math.abs(p - i) > 14)) picks.push(i); }
-  picks.sort((a, b) => a - b);
-  const loud = picks.length ? picks.reduce((m, i) => peaks[i] > peaks[m] ? i : m, picks[0]) : -1;
-  const marks = [], words = [];
-  picks.forEach(i => {
-    const t = Math.round(i / 160 * dur), isE = i === loud, k = isE ? 'evp' : (Math.random() < 0.5 ? 'emf' : 'static');
-    marks.push({ t, k, l: isE ? 'EVP' : k === 'emf' ? 'EMF СКОК' : 'СТАТИЧНО' });
-    if (isE || Math.random() < 0.6) words.push({ t, w: pick(isE ? POOLS.here.concat(POOLS.cryptic) : POOLS.cryptic).toLowerCase(), e: +(1.5 + peaks[i] * 3).toFixed(1), p: Math.round(55 + peaks[i] * 42) });
-  });
-  const s = { id: 'r' + Date.now(), n: nextN(), type: 'evp', place: S.place, ts: Date.now(), dur: Math.round(dur), peak: +Math.max(REC.emfMax, 0.5).toFixed(1), audio: true, mime: REC.mime, fav: false, peaks, marks, words };
+  for (const [v, i] of cand) { if (picks.length >= 3 || v < 0.45) break; if (picks.every(p => Math.abs(p - i) > 14)) picks.push(i); }
+  const marks = picks.sort((a, b) => a - b).map(i => ({ t: Math.round(i / 160 * dur), k: 'loud', l: 'СИЛЕН ЗВУК' })), words = [];
+  const s = { id: 'r' + Date.now(), n: nextN(), type: 'evp', place: S.place, ts: Date.now(), dur: Math.round(dur), peak: +Math.max(REC.emfMax, 0.5).toFixed(1), audio: true, mime: REC.mime, fav: false, peaks, marks, words, ai: aiAddr() ? 'pending' : 'none' };
   const ok = await IDB.put(s.id, blob); if (!ok) { s.audio = false; toast('Аудиото не можа да се запази на устройството.'); }
-  SESS.unshift(s); saveSess(); renderSessions(); haptic('pulse'); openDetail(s.id);
+  SESS.unshift(s); saveSess(); renderSessions(); haptic('pulse'); await openDetail(s.id);
+  if (s.audio && aiAddr()) analyzeSession(s, blob);
+}
+
+/* ---------- EVP анализ с AI: Gemini слуша записа ---------- */
+function decodeAudio(ab) { return new Promise((res, rej) => { try { const p = A.ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); } catch (e) { rej(e); } }); }
+async function blobToWavB64(blob, maxSec) {
+  audioInit(); const buf = await decodeAudio(await blob.arrayBuffer());
+  const SR = 8000, ch = buf.getChannelData(0), ratio = buf.sampleRate / SR, n = Math.floor(Math.min(buf.duration, maxSec) * SR);
+  const pcm = new Float32Array(n); let pk = 0.001;
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio), b = Math.min(ch.length, Math.floor((i + 1) * ratio)); let sum = 0; for (let j = a; j < b; j++) sum += ch[j]; const v = sum / Math.max(1, b - a); pcm[i] = v; pk = Math.max(pk, Math.abs(v)); }
+  const g = Math.min(20, 0.9 / pk), out = new DataView(new ArrayBuffer(44 + n * 2)), str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, SR, true); out.setUint32(28, SR * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) out.setInt16(44 + i * 2, clamp(pcm[i] * g, -1, 1) * 32767, true);
+  const bytes = new Uint8Array(out.buffer); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function analyzeSession(s, blob) {
+  if (!aiAddr()) { s.ai = 'none'; saveSess(); refreshDetail(s); toast('Свържи AI духа в Настройки, за да се анализират записите.'); return; }
+  s.ai = 'pending'; s.aiErr = ''; saveSess(); refreshDetail(s);
+  try {
+    blob = blob || await IDB.get(s.id); if (!blob) throw new Error('Аудио файлът не е намерен на телефона.');
+    const dur = Math.min(s.dur, 120), b64 = await blobToWavB64(blob, 120);
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+    const r = await fetch(aiAddr() + '/?evp=1&dur=' + dur, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: b64, signal: ctl.signal });
+    clearTimeout(to);
+    const d = await r.json().catch(() => null);
+    if (!d) throw new Error('Worker-ът не отговори правилно. Сложи новия worker.js в Cloudflare.');
+    if (d.error) throw new Error(d.error === 'upstream' ? 'Gemini отказа (' + d.status + ')' + (d.status === 503 || d.status === 429 ? ' – зает е, опитай след малко.' : '') : d.error === 'origin' ? 'ALLOWED_ORIGIN не съвпада.' : d.error === 'audio' ? 'Записът не можа да се изпрати.' : 'Грешка: ' + d.error);
+    s.words = (d.words || []).map(w => ({ t: w.t, w: w.w, p: w.p }));
+    s.marks = (s.marks || []).filter(m => m.k !== 'evp').concat(s.words.map(w => ({ t: w.t, k: 'evp', l: 'EVP' })));
+    s.ai = 'done'; if (s.words.length) { haptic('crackle'); blipSound(true); }
+  } catch (e) { s.ai = 'error'; s.aiErr = e.name === 'AbortError' ? 'Анализът отне твърде дълго – опитай пак.' : (e.message || 'Неуспешен анализ.'); }
+  saveSess(); refreshDetail(s); renderSessions();
 }
 $('#recFab').addEventListener('click', () => { haptic('tick'); recStart(); });
 $('#recStop').addEventListener('click', () => recStop(true));
@@ -1371,24 +1427,44 @@ hooks.leave['s-sessions'] = () => { if (REC.mr) recStop(true); };
    5. ДЕТАЙЛИ + ПЛЕЙЪР
    ===================================================================== */
 const PL = { s: null, audio: null, url: null, src: null, hp: null, playing: false, pos: 0, rate: 1, gate: true, last: 0, hot: -1 };
+function refreshDetail(s) {
+  if (PL.s !== s) return;
+  const nM = (s.marks || []).length, nE = (s.marks || []).filter(m => m.k === 'evp').length;
+  $('#detStats').textContent = `${mmss(s.dur)} · ${(+s.peak).toFixed(1)} mG ПИК · ${s.type === 'spirit' ? (s.words || []).length + ' ОТГОВОРА' : nE + ' EVP'}`;
+  const tag = $('#detTag');
+  tag.textContent = s.type === 'spirit' ? '● SPIRIT BOX РАЗГОВОР' : s.ai === 'pending' ? '◌ AI СЛУША ЗАПИСА…' : nE ? '● ЗАПИСАН EVP' : '○ БЕЗ EVP';
+  tag.className = 'tag ' + (s.type === 'spirit' || nE ? 'a' : '');
+  $('#detMeta').textContent = s.audio ? 'Истински запис от микрофона' : s.demo ? 'Демо сесия · без аудио файл' : 'Разговор без аудио – чува се шумът на сесията';
+  const W = s.words || [];
+  let hd, body;
+  if (s.type === 'spirit') { hd = `ВЪПРОСИ И ОТГОВОРИ (${W.length})`; }
+  else if (s.demo) { hd = `УЛОВЕНИ ДУМИ (${W.length}) · ДЕМО`; }
+  else { hd = 'ДУМИ, ЧУТИ ОТ AI' + (s.ai === 'done' ? ` (${W.length})` : ''); }
+  if (!s.demo && s.type === 'evp' && s.ai !== 'done') {
+    body = s.ai === 'pending' ? '<div class="empty" style="padding:18px">🎧 AI слуша записа и търси думи…<br><small>Отнема 5–20 секунди</small></div>'
+      : `<div class="empty" style="padding:16px">${s.ai === 'error' ? esc(s.aiErr || 'Неуспешен анализ.') : s.audio ? 'Записът още не е анализиран.' : 'Няма аудио за анализ.'}${s.audio ? '<br><button class="btn-sm" id="detAnalyze" type="button" style="margin-top:10px">Анализирай с AI</button>' : ''}</div>`;
+  } else if (W.length) {
+    body = W.map((w, i) => `<div class="wrow" data-i="${i}"><span class="t">${mmss(w.t)}</span><span class="w"><b>${esc(w.w)}</b>${w.q ? `<span>${esc(w.q)}</span>` : ''}</span>${w.e != null && s.type !== 'evp' ? `<span class="e">${w.e} mG</span>` : ''}${w.p ? `<span class="p">${w.p}%</span>` : ''}</div>`).join('');
+    if (s.type === 'evp' && !s.demo) body += '<div class="empty" style="padding:10px 14px;text-align:left;font-size:11.5px">Процентът е колко е сигурен AI, че чува дума. <button class="btn-sm" id="detAnalyze" type="button" style="margin-left:6px">Анализирай пак</button></div>';
+  } else {
+    body = `<div class="empty" style="padding:18px">${s.type === 'evp' ? 'AI не чу думи в този запис.' : 'Няма въпроси в тази сесия.'}${s.audio ? '<br><button class="btn-sm" id="detAnalyze" type="button" style="margin-top:10px">Анализирай пак</button>' : ''}</div>`;
+  }
+  $('#detWordsHd').textContent = hd; $('#detWords').innerHTML = body;
+  const ab = $('#detAnalyze'); if (ab) ab.addEventListener('click', () => { haptic('tick'); analyzeSession(s); });
+  const ax = []; for (let i = 0; i <= 4; i++) ax.push(`<span>${mmss(s.dur * i / 4)}</span>`); $('#detAxis').innerHTML = ax.join('');
+  const rows = [-99, -99]; let maxRow = 0;
+  $('#detMarkers').innerHTML = (s.marks || []).slice().sort((a, b) => a.t - b.t).map(m => { const L = clamp(m.t / Math.max(1, s.dur) * 100, 11, 89); let r = rows.findIndex(x => L - x > 24); if (r < 0) r = L - rows[0] > L - rows[1] ? 0 : 1; rows[r] = L; maxRow = Math.max(maxRow, r); return `<button type="button" class="${m.k === 'evp' ? 'ev' : ''}" style="left:${L}%;top:${4 + r * 40}px" data-t="${m.t}"><b>${m.k === 'evp' ? '◉' : '▲'} ${mmss(m.t)}</b>${esc(m.l)}</button>`; }).join('');
+  $('#detMarkers').style.height = (s.marks || []).length ? (44 + maxRow * 40) + 'px' : '8px';
+  $$('#detMarkers button').forEach(b => b.addEventListener('click', () => { plSeek(+b.dataset.t); haptic('tick'); }));
+  PL.hot = -1;
+}
 async function openDetail(id) {
   const s = SESS.find(x => x.id === id); if (!s) return;
   plStop(); if (PL.url) URL.revokeObjectURL(PL.url); PL.url = null; PL.audio = null; PL.src = null; PL.hp = null; PL.pos = 0; PL.s = s; PL.hot = -1;
   $('#detTitle').textContent = 'СЕСИЯ #' + String(s.n).padStart(3, '0');
   $('#detSub').textContent = (PLACE_NAME[s.place] || 'Друго') + ' · ' + fmtWhen(s.ts);
   $('#detFav').setAttribute('aria-pressed', s.fav ? 'true' : 'false');
-  const nM = (s.marks || []).length;
-  $('#detStats').textContent = `${mmss(s.dur)} · ${(+s.peak).toFixed(1)} mG ПИК · ${nM} ${nM === 1 ? 'АНОМАЛИЯ' : 'АНОМАЛИИ'}`;
-  const tag = $('#detTag');
-  tag.textContent = s.type === 'spirit' ? '● SPIRIT BOX РАЗГОВОР' : nM ? '● ЗАПИСАН EVP' : '○ БЕЗ АНОМАЛИИ'; tag.className = 'tag ' + (nM ? 'a' : '');
-  $('#detMeta').textContent = s.audio ? 'Аудио запис от микрофона · ' + (s.mime || '').split(';')[0] : s.demo ? 'Демо сесия · без аудио файл' : 'Без аудио файл · възпроизвежда се шумът на сесията';
-  $('#detWordsHd').textContent = s.type === 'spirit' ? `ВЪПРОСИ И ОТГОВОРИ (${s.words.length})` : `УЛОВЕНИ ДУМИ (${(s.words || []).length})`;
-  $('#detWords').innerHTML = (s.words || []).length ? s.words.map((w, i) => `<div class="wrow" data-i="${i}"><span class="t">${mmss(w.t)}</span><span class="w"><b>${esc(w.w)}</b>${w.q ? `<span>${esc(w.q)}</span>` : ''}</span><span class="e">${w.e} mG</span>${w.p ? `<span class="p">${w.p}%</span>` : ''}</div>`).join('') : '<div class="empty" style="padding:18px">Няма уловени думи в тази сесия.</div>';
-  const ax = []; for (let i = 0; i <= 4; i++) ax.push(`<span>${mmss(s.dur * i / 4)}</span>`); $('#detAxis').innerHTML = ax.join('');
-  const rows = [-99, -99]; let maxRow = 0;
-  $('#detMarkers').innerHTML = (s.marks || []).slice().sort((a, b) => a.t - b.t).map(m => { const L = clamp(m.t / Math.max(1, s.dur) * 100, 11, 89); let r = rows.findIndex(x => L - x > 24); if (r < 0) r = L - rows[0] > L - rows[1] ? 0 : 1; rows[r] = L; maxRow = Math.max(maxRow, r); return `<button type="button" class="${m.k === 'evp' ? 'ev' : ''}" style="left:${L}%;top:${4 + r * 40}px" data-t="${m.t}"><b>⚠ ${mmss(m.t)}</b>${esc(m.l)}</button>`; }).join('');
-  $('#detMarkers').style.height = (s.marks || []).length ? (44 + maxRow * 40) + 'px' : '8px';
-  $$('#detMarkers button').forEach(b => b.addEventListener('click', () => { plSeek(+b.dataset.t); haptic('tick'); }));
+  refreshDetail(s);
   $('#detExport').disabled = !s.audio;
   if (s.audio) {
     const blob = await IDB.get(s.id);
@@ -1469,7 +1545,7 @@ hooks.leave['s-detail'] = () => plStop();
 function renderSettings() {
   $$('.sw').forEach(b => b.setAttribute('aria-checked', S[b.dataset.k] ? 'true' : 'false'));
   $$('#toneSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === S.tone ? 'true' : 'false'));
-  $('#lenSel').value = S.len; $('#noiseVol').value = S.noiseVol; $('#aiUrl').value = S.aiUrl || AI_URL; $('#aiUrl').placeholder = AI_URL || 'https://….workers.dev';
+  $('#lenSel').value = S.len; $('#sbModeSel').value = S.sbMode || 'radio'; $('#noiseVol').value = S.noiseVol; $('#aiUrl').value = S.aiUrl || AI_URL; $('#aiUrl').placeholder = AI_URL || 'https://….workers.dev';
   if (!$('#aiTxt').dataset.busy) $('#aiTxt').textContent = aiAddr() ? (S.aiUrl ? 'Собствен адрес – натисни „Провери“' : 'Вграден адрес – работи за всички. Натисни „Провери“') : 'Не е свързан – духът използва офлайн думи'; $('#zeroTxt').textContent = 'Отместване: ' + S.baseline.toFixed(2) + ' mG';
   updateGyroUI();
 }
@@ -1489,6 +1565,7 @@ $$('.sw').forEach(b => b.addEventListener('click', () => {
 $('#noiseVol').addEventListener('input', e => { S.noiseVol = +e.target.value; saveS(); if (SB.on) noiseLevel(true); });
 $$('#toneSeg button').forEach(b => b.addEventListener('click', () => { S.tone = b.dataset.v; saveS(); renderSettings(); haptic('tick'); }));
 $('#lenSel').addEventListener('change', e => { S.len = e.target.value; saveS(); });
+$('#sbModeSel').addEventListener('change', e => { S.sbMode = e.target.value; saveS(); haptic('tick'); });
 $('#aiUrl').addEventListener('change', e => { let v = e.target.value.trim(); if (v && !/^https:\/\//i.test(v)) v = 'https://' + v.replace(/^\w+:\/\//, ''); S.aiUrl = v; e.target.value = v; saveS(); aiWarned = false; renderSettings(); });
 $('#aiTest').addEventListener('click', async () => {
   const el = $('#aiTxt'); S.aiUrl = $('#aiUrl').value.trim(); saveS();

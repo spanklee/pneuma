@@ -298,6 +298,8 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
 .seg{display:flex;padding:3px;border-radius:10px;border:1px solid #2B3340;background:#0E1217;flex:none}
 .seg button{min-height:34px;padding:0 10px;border-radius:7px;border:0;background:transparent;color:var(--tx2);font-size:12px;font-weight:500}
 .seg button[aria-checked=true]{background:#1A3129;color:var(--g2)}
+.ai-in{flex:1;min-width:0;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #2B3340;background:#0E1217;color:var(--tx);font-family:var(--mono);font-size:16px;outline:0}
+.ai-in:focus{border-color:var(--g)}
 .pro-row{flex:none;display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:left;color:var(--tx)}
 .pro-row b{display:block;font-size:14px;letter-spacing:.06em}
 .pro-row span.d{display:block;font-size:11.5px;color:var(--tx2);margin-top:2px}
@@ -551,6 +553,12 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
       <div class="srow"><div class="grow"><div class="t">Дължина</div></div>
         <select class="sel" id="lenSel" aria-label="Дължина на отговора" style="max-width:170px"><option value="one">Една дума</option><option value="short">Много кратко (1–3 думи)</option></select></div>
     </section>
+    <section class="glass grp">
+      <h2>AI ДУХ</h2>
+      <div class="srow" style="flex-wrap:wrap"><div class="grow" style="flex-basis:100%"><div class="t">Адрес на AI духа</div><div class="d" id="aiTxt">Не е свързан</div></div>
+        <input class="ai-in" id="aiUrl" type="url" inputmode="url" placeholder="https://pneuma-ai.….workers.dev" aria-label="Адрес на AI духа" autocomplete="off" spellcheck="false">
+        <button class="btn-sm" id="aiTest" type="button">Провери</button></div>
+    </section>
     <button class="glass pro-row" id="openPro" type="button">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--tx2)" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5 12h3l2-4 4 8 2-4h3"/></svg>
       <span style="flex:1"><b>PNEUMA PRO</b><span class="d">Неограничен Spirit Box, облачен архив, AR режим</span></span>
@@ -622,6 +630,11 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
    PNEUMA – паранормален сензор (уеб версия)
    Само за забавление: показанията се симулират.
    ===================================================================== */
+/* ======== НАСТРОЙКА: адрес на AI духа (Cloudflare Worker) ========
+   Сложи тук адреса си, напр. 'https://pneuma-ai.ivan.workers.dev',
+   или го въведи в приложението: Настройки → AI дух.                 */
+const AI_URL = '';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -638,7 +651,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('pneuma.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('pneuma.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-const S = Object.assign({ noise: true, noiseVol: 0.5, haptic: true, voice: true, speak: true, tone: 'cryptic', len: 'short', baseline: 0, place: 'basement' }, LS.get('settings', {}));
+const S = Object.assign({ noise: true, noiseVol: 0.5, haptic: true, voice: true, speak: true, tone: 'cryptic', len: 'short', baseline: 0, place: 'basement', aiUrl: '' }, LS.get('settings', {}));
 const saveS = () => LS.set('settings', S);
 
 const IDB = {
@@ -1153,7 +1166,7 @@ function speak(w) {
 }
 function spiritStart() {
   audioInit(); if (SB.on) return; SB.on = true; noiseLevel(true);
-  $('#sbPower').setAttribute('aria-pressed', 'true'); $('#sbStatus').textContent = '● СЕСИЯТА Е АКТИВНА'; $('#sbStatus').className = 'sub a';
+  $('#sbPower').setAttribute('aria-pressed', 'true'); $('#sbStatus').textContent = '● СЕСИЯТА Е АКТИВНА' + (aiAddr() ? ' · AI' : ' · ОФЛАЙН'); $('#sbStatus').className = 'sub a';
   SB.sess = { id: 's' + Date.now(), n: nextN(), type: 'spirit', place: S.place, ts: Date.now(), t0: performance.now(), dur: 0, peak: 0, audio: false, fav: false, peaksRaw: [], marks: [], words: [] };
 }
 function spiritStop() {
@@ -1165,14 +1178,32 @@ function spiritStop() {
     s.peak = +s.peak.toFixed(1); SESS.unshift(s); saveSess(); renderSessions(); toast(`Сесия #${s.n} е запазена в архива`);
   }
 }
+const aiAddr = () => (S.aiUrl || AI_URL || '').trim().replace(/\/$/, '');
+let aiWarned = false;
+async function aiAnswer(q) {
+  const url = aiAddr(); if (!url) return null;
+  const hist = SB.sess ? SB.sess.words.filter(w => w.q && w.w).slice(-8).map(w => ({ q: w.q, a: w.w })) : [];
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+      body: JSON.stringify({ question: q, tone: S.tone, len: S.len, place: PLACE_NAME[S.place] || '', history: hist }) });
+    clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json(); const a = String(d.answer || '').trim().slice(0, 40);
+    return a || '…';
+  } catch (e) {
+    clearTimeout(to);
+    if (!aiWarned) { aiWarned = true; toast('AI духът не отговаря – използвам офлайн отговори. Провери връзката в Настройки.', 3800); }
+    return null;
+  }
+}
 async function askSpirit(q) {
   if (SB.busy) return; q = (q || '').trim();
   if (!q) { $('#sbHint').textContent = 'Задай въпрос или задръж бутона'; return; }
   SB.busy = true; spiritStart(); $('#sbInput').value = ''; $('#sbCount').textContent = '0/60';
   $('#sbMeta').textContent = 'ТЪРСЯ СИГНАЛ…'; SB.scr = true; $('#sbWord').classList.add('scr');
   SB.rate = 45; SB.boost = 0.45;
-  await sleep(900 + Math.random() * 1500);
-  const ans = genAnswer(q); SB.rate = 120; SB.boost = 1;
+  const [ai] = await Promise.all([aiAnswer(q), sleep(900 + Math.random() * 1100)]);
+  const ans = ai || genAnswer(q); SB.rate = 120; SB.boost = 1;
   if (Math.random() < 0.3) triggerSpike(1.5 + Math.random() * 2.5);
   revealWord(ans); haptic('crackle'); blipSound(false); speak(ans);
   const s = SB.sess; if (s) { const tt = Math.round((performance.now() - s.t0) / 1000); s.words.push({ t: tt, w: ans, q, e: +E.v.toFixed(1), p: 0 }); s.marks.push({ t: tt, k: 'evp', l: 'ОТГОВОР' }); }
@@ -1425,7 +1456,8 @@ hooks.leave['s-detail'] = () => plStop();
 function renderSettings() {
   $$('.sw').forEach(b => b.setAttribute('aria-checked', S[b.dataset.k] ? 'true' : 'false'));
   $$('#toneSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === S.tone ? 'true' : 'false'));
-  $('#lenSel').value = S.len; $('#noiseVol').value = S.noiseVol; $('#zeroTxt').textContent = 'Отместване: ' + S.baseline.toFixed(2) + ' mG';
+  $('#lenSel').value = S.len; $('#noiseVol').value = S.noiseVol; $('#aiUrl').value = S.aiUrl || AI_URL;
+  if (!$('#aiTxt').dataset.busy) $('#aiTxt').textContent = aiAddr() ? 'Свързан адрес – натисни „Провери“' : 'Не е свързан – духът използва офлайн думи'; $('#zeroTxt').textContent = 'Отместване: ' + S.baseline.toFixed(2) + ' mG';
   updateGyroUI();
 }
 function updateGyroUI() {
@@ -1444,6 +1476,15 @@ $$('.sw').forEach(b => b.addEventListener('click', () => {
 $('#noiseVol').addEventListener('input', e => { S.noiseVol = +e.target.value; saveS(); if (SB.on) noiseLevel(true); });
 $$('#toneSeg button').forEach(b => b.addEventListener('click', () => { S.tone = b.dataset.v; saveS(); renderSettings(); haptic('tick'); }));
 $('#lenSel').addEventListener('change', e => { S.len = e.target.value; saveS(); });
+$('#aiUrl').addEventListener('change', e => { let v = e.target.value.trim(); if (v && !/^https:\/\//i.test(v)) v = 'https://' + v.replace(/^\w+:\/\//, ''); S.aiUrl = v; e.target.value = v; saveS(); aiWarned = false; renderSettings(); });
+$('#aiTest').addEventListener('click', async () => {
+  const el = $('#aiTxt'); S.aiUrl = $('#aiUrl').value.trim(); saveS(); aiWarned = true;
+  if (!aiAddr()) { el.textContent = 'Първо въведи адреса на AI духа'; return; }
+  el.dataset.busy = '1'; el.textContent = 'Питам духа…';
+  const a = await aiAnswer('Има ли някой тук?'); delete el.dataset.busy; aiWarned = false;
+  if (a) { el.textContent = 'Работи ✓ Отговор: ' + a; haptic('pulse'); }
+  else el.textContent = 'Няма отговор. Провери адреса, ALLOWED_ORIGIN и ключа в Cloudflare.';
+});
 $('#btnCal').addEventListener('click', async () => {
   const b = $('#btnCal'); b.disabled = true; $('#setState').textContent = 'КАЛИБРИРАНЕ…'; let sum = 0, n = 0;
   for (let i = 1; i <= 20; i++) { await sleep(100); sum += E.v + S.baseline; n++; $('#calBar').style.width = (i * 5) + '%'; if (i % 5 === 0) haptic('tick'); }

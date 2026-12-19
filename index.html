@@ -26,7 +26,7 @@
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#040506;color:var(--tx);font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 38%,#0E211C 0%,#071012 45%,#030405 100%) fixed #030405;color:var(--tx);font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 body{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -38,13 +38,13 @@ h1,h2,p{margin:0}
 .hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-#app{position:relative;width:100%;max-width:460px;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);isolation:isolate}
+#app{position:relative;width:100%;max-width:460px;height:100vh;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#0D1B17 0%,#0B0F12 45%,var(--bg) 75%);isolation:isolate}
 @media (min-width:600px) and (min-height:720px){
   #app{height:min(900px,94dvh);margin-top:3dvh;border-radius:40px;border:1px solid #1D232C;box-shadow:0 30px 90px rgba(0,0,0,.7)}
 }
 
 /* ---------- атмосфера: зърно + сканиращи линии ---------- */
-.grain{position:absolute;inset:-50%;z-index:60;pointer-events:none;opacity:.035;
+.grain{position:absolute;inset:-50%;z-index:60;pointer-events:none;opacity:.03;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   animation:grain .9s steps(4) infinite}
 @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(0,0)}}
@@ -143,7 +143,24 @@ h1,h2,p{margin:0}
 .r-title h1{font-family:var(--serif);font-weight:500;font-size:clamp(24px,7.6vw,30px);letter-spacing:.14em;white-space:nowrap}
 .r-title p{margin-top:3px;font-size:10.5px;letter-spacing:.16em;color:var(--tx2)}
 #s-radar .holo-stage{width:min(92%,46dvh,400px);aspect-ratio:10/9;margin-top:4px}
-#s-radar{background:radial-gradient(circle at 50% 40%,#0F1C17 0%,var(--bg) 58%)}
+#s-radar{background:
+  radial-gradient(circle at 50% 36%,rgba(79,163,138,.16) 0%,rgba(60,130,150,.07) 24%,transparent 48%),
+  linear-gradient(rgba(127,196,174,.045) 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,rgba(127,196,174,.045) 1px,transparent 1px) 0 0/28px 28px}
+.brk{position:relative}
+.brk::after{content:'';position:absolute;inset:4px;pointer-events:none;border-radius:inherit;--bc:rgba(127,196,174,.55);
+  background:linear-gradient(var(--bc),var(--bc)) top left/10px 1.5px no-repeat,linear-gradient(var(--bc),var(--bc)) top left/1.5px 10px no-repeat,
+  linear-gradient(var(--bc),var(--bc)) top right/10px 1.5px no-repeat,linear-gradient(var(--bc),var(--bc)) top right/1.5px 10px no-repeat,
+  linear-gradient(var(--bc),var(--bc)) bottom left/10px 1.5px no-repeat,linear-gradient(var(--bc),var(--bc)) bottom left/1.5px 10px no-repeat,
+  linear-gradient(var(--bc),var(--bc)) bottom right/10px 1.5px no-repeat,linear-gradient(var(--bc),var(--bc)) bottom right/1.5px 10px no-repeat}
+.rl{position:absolute;transform:translate(-50%,-50%);font:600 12px var(--mono);color:#A8E2CD;text-shadow:0 0 4px rgba(79,163,138,.95),0 0 10px rgba(79,163,138,.6);pointer-events:none;letter-spacing:.04em}
+.rl.rr{font-size:9.5px;color:#7FC4AE;transform:translate(4px,-50%)}
+.pin{position:absolute;width:0;height:0;transform-style:preserve-3d;pointer-events:none;--pc:#7FC4AE}
+.pin .b1,.pin .b2{position:absolute;left:-2px;bottom:0;width:4px;height:70px;transform-origin:50% 100%;background:linear-gradient(to top,var(--pc) 0%,rgba(255,255,255,.85) 12%,var(--pc) 30%,transparent 100%);box-shadow:0 0 10px var(--pc),0 0 18px var(--pc);border-radius:2px;opacity:var(--po,1)}
+.pin .b1{transform:rotateX(-90deg)}
+.pin .b2{transform:rotateZ(90deg) rotateX(-90deg)}
+.pin .cap{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--pc);box-shadow:0 0 10px var(--pc);opacity:var(--po,1)}
+.pin .lab{position:absolute;left:0;top:0;font:600 10px var(--mono);color:#EAF6F1;white-space:nowrap;padding:2px 6px;border-radius:4px;border:1px solid rgba(127,196,174,.45);background:rgba(6,14,12,.7);text-shadow:0 0 6px rgba(127,196,174,.9)}
 .tilt-hint{align-self:center;margin-top:8px;min-height:32px;padding:0 12px;border-radius:999px;border:1px dashed #2E3A46;background:transparent;color:var(--tx2);font-size:11px;letter-spacing:.06em}
 .mini-wave{display:block;width:calc(100% - 32px);height:34px;margin:6px 16px 0}
 .r-panel{margin:auto 14px 12px;padding:14px 14px 14px 16px;display:flex;gap:12px;align-items:stretch}
@@ -170,8 +187,25 @@ h1,h2,p{margin:0}
   background:repeating-linear-gradient(90deg,#4A5663 0 1px,transparent 1px 8px) bottom/100% 6px no-repeat,repeating-linear-gradient(90deg,#6E7C88 0 1px,transparent 1px 40px) bottom/100% 12px no-repeat}
 #sbNeedle{position:absolute;bottom:-3px;width:2px;height:24px;background:var(--a);box-shadow:0 0 8px var(--a);left:0;border-radius:1px}
 .sb-viz{position:relative;flex:1;min-height:120px;border-bottom:1px solid var(--line);overflow:hidden;background:radial-gradient(ellipse at center,#1A1611 0%,transparent 70%)}
-#sbCore{position:absolute;left:50%;top:50%;height:92%;max-width:100%;aspect-ratio:1;transform:translate(-50%,-50%)}
-#sbCoreFallback{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:none;
+#sbCoreWrap{position:absolute;left:50%;top:50%;height:94%;max-width:100%;aspect-ratio:1;transform:translate(-50%,-50%);perspective:600px}
+#sbCore{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
+.orbit{position:absolute;left:50%;top:50%;width:74%;height:74%;margin:-37% 0 0 -37%;border-radius:50%;border:1.5px solid rgba(240,180,110,.85);box-shadow:0 0 10px rgba(217,138,60,.35),inset 0 0 10px rgba(217,138,60,.2);pointer-events:none}
+.orbit::after{content:'';position:absolute;left:50%;top:-3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#FFE2B0;box-shadow:0 0 8px #F2B66A}
+.o1{animation:orb1 7s linear infinite}
+.o2{width:88%;height:88%;margin:-44% 0 0 -44%;border-color:rgba(127,196,174,.6);animation:orb2 11s linear infinite}
+.o2::after{background:#BFEBDC;box-shadow:0 0 8px #7FC4AE}
+@keyframes orb1{from{transform:rotateX(72deg) rotateY(-12deg) rotateZ(0)}to{transform:rotateX(72deg) rotateY(-12deg) rotateZ(360deg)}}
+@keyframes orb2{from{transform:rotateX(64deg) rotateY(48deg) rotateZ(360deg)}to{transform:rotateX(64deg) rotateY(48deg) rotateZ(0)}}
+.sb-live{align-self:center;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(217,138,60,.35);background:rgba(217,138,60,.07);font-size:10.5px;letter-spacing:.06em;color:var(--a2);margin:0 auto 6px;max-width:100%;white-space:nowrap;overflow:hidden}
+.sb-live i{width:7px;height:7px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a);flex:none}
+.sb-live[data-s=busy] i{animation:blink .5s infinite}
+.sb-live[data-s=off]{color:var(--tx2);border-color:var(--line);background:transparent}.sb-live[data-s=off] i{background:#4A5663;box-shadow:none}
+.sb-answer.idle .word{display:none}
+.sb-answer.idle .meta{font-size:12px;color:#B9C2CC}
+.loc{position:relative;display:flex;align-items:center;color:var(--a2)}
+.loc svg{position:absolute;left:9px;pointer-events:none}
+.loc .sel{padding-left:27px;border-color:rgba(217,138,60,.6);box-shadow:0 0 10px rgba(217,138,60,.15),inset 0 1px 0 rgba(255,255,255,.05);color:var(--tx)}
+#sbCoreFallback{position:absolute;left:50%;top:50%;width:56%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:none;
   background:radial-gradient(circle at 40% 35%,var(--core2,#7FC4AE),var(--core,#4FA38A) 45%,transparent 70%);filter:blur(2px);animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.08)}}
 #sbWave{position:absolute;inset:0;width:100%;height:100%;opacity:.9}
@@ -218,7 +252,10 @@ h1,h2,p{margin:0}
 .ses-card{flex:none;position:relative;overflow:hidden;display:block;width:100%;text-align:left;padding:14px;border-radius:16px;color:var(--tx);transition:transform .12s}
 .ses-card:active{transform:scale(.985)}
 .ses-card .bgic{position:absolute;right:-14px;top:-10px;width:120px;height:120px;color:#fff;opacity:.045;pointer-events:none}
-.ses-card .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,var(--tint,rgba(79,163,138,.06)))}
+.ses-card{border-left:3px solid var(--edge,#3A4350)!important;padding-bottom:20px!important}
+.ses-card .shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 0 0,rgba(255,255,255,.08),transparent 55%),linear-gradient(110deg,transparent 40%,var(--tint,rgba(79,163,138,.06)))}
+.ses-card .spec{position:absolute;left:14px;right:14px;bottom:8px;width:calc(100% - 28px);height:6px}
+.ses-card.brk::after{--bc:rgba(255,255,255,.18)}
 .ses-card .row{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ses-card .ttl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.02em}
 .ses-card .ttl svg{width:18px;height:18px;color:var(--tx2);flex:none}
@@ -286,6 +323,9 @@ h1,h2,p{margin:0}
 .srow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #1B2029}
 .srow:last-child{border-bottom:0}
 .srow .grow{flex:1;min-width:0}
+.srow .ic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ic);background:color-mix(in srgb,var(--ic) 14%,transparent);border:1px solid color-mix(in srgb,var(--ic) 35%,transparent)}
+.srow .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#setCurve{display:block;width:100%;height:28px;margin-top:6px}
 .srow .t{font-size:14px;font-weight:500}
 .srow .d{font-size:11.5px;color:var(--tx2);margin-top:3px;line-height:1.4}
 .bar{height:4px;border-radius:2px;background:#1B2029;margin-top:8px;overflow:hidden}
@@ -360,7 +400,7 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
 #toast.show{transform:none}
 
 @media (prefers-reduced-motion: reduce){
-  .grain,.blink,.hold,.aura,.shimmer::after,#sbCoreFallback,.rec-dot i,.ar-rec i{animation:none!important}
+  .grain,.blink,.hold,.aura,.shimmer::after,#sbCoreFallback,.rec-dot i,.ar-rec i,.orbit,.sb-live i{animation:none!important}
   .fx-zin,.fx-zout,.fx-fin,.word.glitch,.burst.go,#fxScan.run,#fxScan.run::before{animation:none!important}
   #fxScan{display:none}
 }
@@ -414,7 +454,7 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
   </div>
   <button class="tilt-hint" id="tiltHint" type="button">Наклони телефона</button>
   <canvas id="rWave" class="mini-wave" aria-hidden="true"></canvas>
-  <div class="glass r-panel">
+  <div class="glass r-panel brk">
     <div style="flex:1;min-width:0">
       <div class="mono big" id="rEmf">1.42</div>
       <div class="lbl">EMF ТЕКУЩО (mG)</div>
@@ -435,7 +475,7 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1011.4 0"/></svg>
     </button>
     <div class="mid"><div class="ttl">SPIRIT BOX · AI ДУХ</div><div class="sub a" id="sbStatus">● СЕСИЯТА Е АКТИВНА</div></div>
-    <select class="sel" id="sbPlace" aria-label="Място на сесията"></select>
+    <label class="loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><select class="sel" id="sbPlace" aria-label="Място на сесията"></select></label>
   </header>
   <div class="sb-tuner">
     <div class="row mono"><span>FM СКАНИРАНЕ · <span id="sbRate">120</span>ms</span><span>СМУЩЕНИЕ: <span id="sbDis">42</span>%</span></div>
@@ -443,12 +483,13 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
     <div class="scale" aria-hidden="true"><i id="sbNeedle"></i></div>
   </div>
   <div class="sb-viz" aria-hidden="true">
-    <canvas id="sbCore"></canvas><div id="sbCoreFallback"></div>
+    <div id="sbCoreWrap"><canvas id="sbCore"></canvas><div id="sbCoreFallback"></div><i class="orbit o1"></i><i class="orbit o2"></i></div>
     <canvas id="sbWave"></canvas>
   </div>
-  <div class="sb-answer">
+  <div class="sb-answer idle">
+    <div class="sb-live" id="sbLive" data-s="on"><i></i><span id="sbLiveT" class="mono">СВЪРЗВАНЕ…</span></div>
     <div class="burst" id="sbBurst"></div>
-    <div class="word" id="sbWord" aria-live="polite">…</div>
+    <div class="word" id="sbWord" aria-live="polite"></div>
     <div class="meta mono" id="sbMeta">ЗАДАЙ ВЪПРОС НА ДУХА</div>
   </div>
   <div>
@@ -533,18 +574,18 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
   <div class="scroll hs"><div class="set-body">
     <section class="glass grp">
       <h2>КАЛИБРАЦИЯ НА СЕНЗОРА</h2>
-      <div class="srow"><div class="grow"><div class="t">Магнитометър (EMF)</div><div class="d mono" id="setEmf">Текущо: 1.42 mG · симулация</div><div class="bar"><i id="calBar"></i></div></div><button class="btn-sm" id="btnCal" type="button">Калибрирай</button></div>
+      <div class="srow"><span class="ic" style="--ic:#4FA38A"><svg viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0012 0V3M6 7h4M14 7h4"/></svg></span><div class="grow"><div class="t">Магнитометър (EMF)</div><div class="d mono" id="setEmf">Текущо: 1.42 mG · симулация</div><canvas id="setCurve" aria-hidden="true"></canvas><div class="bar"><i id="calBar"></i></div></div><button class="btn-sm" id="btnCal" type="button">Калибрирай</button></div>
       <div class="srow"><div class="grow"><div class="t">Нулиране на фона</div><div class="d mono" id="zeroTxt">Отместване: 0.00 mG</div></div><button class="btn-sm" id="btnZero" type="button">Нулирай</button></div>
       <div class="srow"><div class="grow"><div class="t">Жироскоп за 3D радара</div><div class="d" id="gyroTxt">Проверявам…</div></div><button class="btn-sm" id="btnGyro" type="button">Включи</button></div>
     </section>
     <section class="glass grp">
       <h2>ЗВУК И ОБРАТНА ВРЪЗКА</h2>
-      <div class="srow"><div class="grow"><div class="t">Бял шум</div><div class="d">Сила на звука в Spirit Box</div><input type="range" id="noiseVol" min="0" max="1" step="0.05" aria-label="Сила на белия шум"></div><button class="sw" role="switch" data-k="noise" aria-label="Бял шум" type="button"><i></i></button></div>
-      <div class="srow"><div class="grow"><div class="t">Звук на Spirit Box</div><div class="d">Радио: шум, откъси от „гласове“ и тонове. Шум: само съскане.</div></div>
+      <div class="srow"><span class="ic" style="--ic:#D98A3C"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-8 2 6 2-3h4"/></svg></span><div class="grow"><div class="t">Бял шум</div><div class="d">Сила на звука в Spirit Box</div><input type="range" id="noiseVol" min="0" max="1" step="0.05" aria-label="Сила на белия шум"></div><button class="sw" role="switch" data-k="noise" aria-label="Бял шум" type="button"><i></i></button></div>
+      <div class="srow"><span class="ic" style="--ic:#E8A963"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="15.5" cy="14" r="2.5"/><path d="M6 12h5M6 15.5h5M7 8l9-4"/></svg></span><div class="grow"><div class="t">Звук на Spirit Box</div><div class="d">Радио: шум, откъси от „гласове“ и тонове. Шум: само съскане.</div></div>
         <select class="sel" id="sbModeSel" aria-label="Звук на Spirit Box" style="max-width:150px"><option value="radio">Радио сканиране</option><option value="static">Само шум</option></select></div>
-      <div class="srow"><div class="grow"><div class="t">Вибрация</div><div class="d">При скок на сензора и получена дума</div></div><button class="sw" role="switch" data-k="haptic" aria-label="Вибрация" type="button"><i></i></button></div>
-      <div class="srow"><div class="grow"><div class="t">Гласови въпроси</div><div class="d">Разпознаване на говор, докато държиш бутона</div></div><button class="sw" role="switch" data-k="voice" aria-label="Гласови въпроси" type="button"><i></i></button></div>
-      <div class="srow"><div class="grow"><div class="t">Глас на духа</div><div class="d">Отговорът се изговаря, ако телефонът има български глас</div></div><button class="sw" role="switch" data-k="speak" aria-label="Глас на духа" type="button"><i></i></button></div>
+      <div class="srow"><span class="ic" style="--ic:#7FC4AE"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8M2 10v4M22 10v4"/></svg></span><div class="grow"><div class="t">Вибрация</div><div class="d">При скок на сензора и получена дума</div></div><button class="sw" role="switch" data-k="haptic" aria-label="Вибрация" type="button"><i></i></button></div>
+      <div class="srow"><span class="ic" style="--ic:#8FB3E0"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></span><div class="grow"><div class="t">Гласови въпроси</div><div class="d">Разпознаване на говор, докато държиш бутона</div></div><button class="sw" role="switch" data-k="voice" aria-label="Гласови въпроси" type="button"><i></i></button></div>
+      <div class="srow"><span class="ic" style="--ic:#C9A0DC"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></span><div class="grow"><div class="t">Глас на духа</div><div class="d">Отговорът се изговаря, ако телефонът има български глас</div></div><button class="sw" role="switch" data-k="speak" aria-label="Глас на духа" type="button"><i></i></button></div>
     </section>
     <section class="glass grp">
       <h2>ОТГОВОРИ НА ДУХА</h2>
@@ -877,6 +918,15 @@ class Radar {
   constructor(floor, lift, plane, opt = {}) {
     this.f = floor; this.l = lift; this.plane = plane; this.opt = opt; this.ang = 0; this.blips = []; this.tilt = { x: 0, y: 0, z: 0 }; this.lastTick = 0;
     for (let i = 0; i < (opt.count || 4); i++) this.add(false);
+    // остри (векторни) надписи върху равнината
+    [['0', 50, 8], ['90', 92, 50], ['180', 50, 92], ['270', 8, 50]].forEach(([t, x, y]) => { const e = document.createElement('span'); e.className = 'rl'; e.textContent = t; e.style.left = x + '%'; e.style.top = y + '%'; plane.appendChild(e); });
+    if (opt.ranges) ['0.5m', '1.0m', '1.5m'].forEach((t, i) => { const e = document.createElement('span'); e.className = 'rl rr'; e.textContent = t; e.style.left = '50%'; e.style.top = (50 - 12 * (i + 1)) + '%'; plane.appendChild(e); });
+    // холографски стълбове над точките
+    this.pins = [];
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div'); p.className = 'pin'; p.innerHTML = '<i class="b1"></i><i class="b2"></i><i class="cap"></i>' + (opt.labels ? '<span class="lab"></span>' : '');
+      plane.appendChild(p); this.pins.push({ el: p, lab: p.querySelector('.lab'), txt: '' });
+    }
   }
   add(strong) {
     const b = { a: Math.random() * Math.PI * 2, d: 0.25 + Math.random() * 0.62, va: (Math.random() - 0.5) * 0.00007, vd: (Math.random() - 0.5) * 0.00003,
@@ -885,7 +935,8 @@ class Radar {
     return b;
   }
   frame(t, dt, active) {
-    const f = fit(this.f), l = fit(this.l); const W = f.width, R = W / 2 - 4 * DPR(), d = DPR();
+    const sc = Math.min(3, (window.devicePixelRatio || 1) * 1.5), fitS = c => { const w = Math.round(c.clientWidth * sc); if (w && c.width !== w) { c.width = w; c.height = w; } return c; };
+    const f = fitS(this.f), l = fitS(this.l); const W = f.width, d = sc, R = W / 2 - 4 * d;
     // наклон (жироскоп или мишка)
     let tx, ty, tz;
     if (O.has && O.b0 != null) {
@@ -895,7 +946,9 @@ class Radar {
     const k = RM.matches ? 1 : 1 - Math.pow(0.002, dt / 1000);
     this.tilt.x += (tx - this.tilt.x) * k; this.tilt.y += (ty - this.tilt.y) * k;
     let dz = tz - this.tilt.z; dz = ((dz + 540) % 360) - 180; this.tilt.z += dz * k;
-    this.plane.style.transform = `translateY(-50%) rotateX(${(this.opt.rx || 52) + this.tilt.x}deg) rotateY(${this.tilt.y * 0.5}deg) rotateZ(${this.tilt.z}deg)`;
+    const RX = (this.opt.rx || 52) + this.tilt.x, RY = this.tilt.y * 0.5, RZ = this.tilt.z;
+    this.plane.style.transform = `translateY(-50%) rotateX(${RX}deg) rotateY(${RY}deg) rotateZ(${RZ}deg)`;
+    const bill = `rotateZ(${-RZ}deg) rotateY(${-RY}deg) rotateX(${-RX}deg)`;
     // стрелка
     const speed = (this.opt.speed || 1) * (RM.matches ? 0.35 : 1);
     this.ang = (this.ang + dt * 0.0014 * speed) % (Math.PI * 2);
@@ -909,10 +962,6 @@ class Radar {
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(127,196,174,.5)';
     for (let i = 0; i < 72; i++) { const a = i * Math.PI / 36, r2 = R - (i % 6 === 0 ? 10 : 5) * d; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(142,153,168,.95)'; ctx.font = `${10 * d}px "JetBrains Mono",monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    [['0', 0], ['90', 90], ['180', 180], ['270', 270]].forEach(([s, deg]) => { const a = deg * Math.PI / 180 - Math.PI / 2; ctx.fillText(s, Math.cos(a) * (R - 20 * d), Math.sin(a) * (R - 20 * d)); });
-    ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(127,196,174,.7)';
-    ['0.5m', '1.0m', '1.5m'].forEach((s, i) => ctx.fillText(s, 4 * d, -R * (i + 1) / 4 + 7 * d));
     // следа на стрелката
     const th = this.ang - Math.PI / 2, Wd = 0.9;
     if (ctx.createConicGradient) {
@@ -942,12 +991,21 @@ class Radar {
       const gr = lc.createRadialGradient(x, y, 0, x, y, (10 + b.glow * 14) * d); gr.addColorStop(0, `rgba(${col},${0.95 * b.glow + 0.05})`); gr.addColorStop(0.3, `rgba(${col},${0.35 * b.glow})`); gr.addColorStop(1, `rgba(${col},0)`);
       lc.fillStyle = gr; lc.beginPath(); lc.arc(x, y, (10 + b.glow * 14) * d, 0, Math.PI * 2); lc.fill();
       lc.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * b.glow})`; lc.beginPath(); lc.arc(x, y, (2 + b.glow * 1.8) * d, 0, Math.PI * 2); lc.fill();
-      if ((b.strong || b.glow > 0.5) && this.opt.labels) {
-        const deg = Math.round(((b.a * 180 / Math.PI) % 360 + 360) % 360);
-        lc.font = `${9.5 * d}px "JetBrains Mono",monospace`; lc.fillStyle = `rgba(236,239,244,${0.35 + 0.6 * b.glow})`;
-        lc.fillText(`AZ ${String(deg).padStart(3, '0')}° · ${(b.d * 2).toFixed(1)}m`, x + 10 * d, y - 8 * d);
+      const pin = this.pins[this.blips.indexOf(b)];
+      if (pin) {
+        const pe = pin.el; pe.style.display = 'block'; pe.style.left = (50 + x / W * 100) + '%'; pe.style.top = (50 + y / W * 100) + '%';
+        pe.style.setProperty('--pc', `rgb(${col})`); pe.style.setProperty('--po', (0.3 + 0.7 * b.glow).toFixed(2));
+        if (pin.lab) {
+          const show = b.strong || b.glow > 0.5; pin.lab.style.display = show ? 'block' : 'none';
+          if (show) {
+            const deg = Math.round(((b.a * 180 / Math.PI) % 360 + 360) % 360), txt = `AZ ${String(deg).padStart(3, '0')}° · ${(b.d * 2).toFixed(1)}m`;
+            if (txt !== pin.txt) { pin.txt = txt; pin.lab.textContent = txt; }
+            pin.lab.style.transform = `translateZ(64px) ${bill} translate(-50%,-110%)`;
+          }
+        }
       }
     }
+    for (let i = this.blips.length; i < this.pins.length; i++) this.pins[i].el.style.display = 'none';
     ctx.fillStyle = '#3B4A44'; ctx.beginPath(); ctx.arc(0, 0, 4 * d, 0, Math.PI * 2); ctx.fill();
   }
 }
@@ -968,16 +1026,16 @@ return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,
 float fb(vec3 p){return .55*n(p)+.3*n(p*2.03)+.15*n(p*4.01);}
 float M(vec3 p){return length(p)-1.-(fb(p*1.25+vec3(0.,uT*.45,uT*.3))-.5)*(.26+uI*.62);}
 void main(){vec2 uv=(gl_FragCoord.xy-.5*uR)/uR.y;vec3 ro=vec3(0.,0.,4.3),rd=normalize(vec3(uv,-1.45));
-vec3 cG=vec3(.31,.64,.54),cA=vec3(.85,.54,.24),cR=vec3(.78,.35,.29);
+vec3 cG=vec3(.98,.70,.32),cA=vec3(.88,.50,.20),cR=vec3(.86,.30,.22);
 vec3 base=uI<.5?mix(cG,cA,uI*2.):mix(cA,cR,(uI-.5)*2.);
 float b=dot(ro,rd),c=dot(ro,ro)-2.6,disc=b*b-c;vec3 col=vec3(0.);float glow=0.;
 if(disc>0.){float t=max(0.,-b-sqrt(disc));bool hit=false;
 for(int i=0;i<40;i++){vec3 p=ro+rd*t;float d=M(p);glow+=.012/(.03+abs(d));if(d<.003){hit=true;break;}t+=d*.65;if(t>6.)break;}
 if(hit){vec3 p=ro+rd*t;vec2 e=vec2(.004,0.);vec3 nr=normalize(vec3(M(p+e.xyy)-M(p-e.xyy),M(p+e.yxy)-M(p-e.yxy),M(p+e.yyx)-M(p-e.yyx)));
 float fr=pow(1.-max(dot(nr,-rd),0.),2.4);float df=max(dot(nr,normalize(vec3(.5,.7,.6))),0.);float v=fb(p*3.2+uT*.6);
-col=base*(.05+.22*df)+base*fr*1.9+mix(base,vec3(1.),.4)*smoothstep(.58,.8,v)*(.35+uI*.8);}}
-float r=length(uv);col+=base*glow*.02*(.6+uI*1.2)+base*.18*exp(-r*r*6.)*(.4+uI);
-col=clamp(col,0.,1.);float a=clamp(max(col.r,max(col.g,col.b))*.95,0.,1.);col*=a/max(.001,max(col.r,max(col.g,col.b)));gl_FragColor=vec4(col,a);}`;
+col=base*(.01+.06*df)+base*fr*1.7+mix(base,vec3(1.),.5)*smoothstep(.62,.84,v)*(.18+uI*.6);}}
+float r=length(uv);col+=base*glow*.016*(.6+uI*1.2)+vec3(1.,.84,.55)*exp(-r*r*26.)*(.7+uI*.8)+base*.3*exp(-r*r*7.)*(.5+uI);
+col=clamp(col,0.,1.);float a=clamp(max(col.r,max(col.g,col.b))*.6,0.,.82);col*=a/max(.001,max(col.r,max(col.g,col.b)));gl_FragColor=vec4(col,a);}`;
       const sh = (tp, src) => { const s = gl.createShader(tp); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; };
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 'link';
@@ -990,8 +1048,8 @@ col=clamp(col,0.,1.);float a=clamp(max(col.r,max(col.g,col.b))*.95,0.,1.);col*=a
   render(t, target) {
     this.int += (target - this.int) * 0.08;
     if (!this.ok) {
-      const c = this.int < 0.5 ? '#4FA38A' : this.int < 0.8 ? '#D98A3C' : '#C85A4B';
-      this.fb.style.setProperty('--core', c); this.fb.style.setProperty('--core2', this.int < 0.5 ? '#9FDCC6' : '#F2C08A'); return;
+      const c = this.int < 0.8 ? '#D98A3C' : '#C85A4B';
+      this.fb.style.setProperty('--core', c); this.fb.style.setProperty('--core2', '#FFE2B0'); return;
     }
     const c = this.c, s = Math.min(1.25, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * s), h = Math.round(c.clientHeight * s);
     if (!w || !h) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -1100,7 +1158,7 @@ $('#onbGo').addEventListener('click', () => {
 /* =====================================================================
    2. РАДАР
    ===================================================================== */
-const radar = new Radar($('#rFloor'), $('#rLift'), $('#rPlane'), { count: 4, labels: true });
+const radar = new Radar($('#rFloor'), $('#rLift'), $('#rPlane'), { count: 4, labels: true, ranges: true });
 onSpikeHooks.push(() => { const b = radar.add(true); b.glow = 1; if (cur === 's-radar') blipSound(true); });
 let rTxtT = 0;
 function sparkline(c, arr, color) {
@@ -1241,7 +1299,7 @@ async function aiAnswer(q) {
 async function askSpirit(q) {
   if (SB.busy) return; q = (q || '').trim();
   if (!q) { $('#sbHint').textContent = 'Задай въпрос или задръж бутона'; return; }
-  SB.busy = true; spiritStart(); $('#sbInput').value = ''; $('#sbCount').textContent = '0/60';
+  SB.busy = true; spiritStart(); $('.sb-answer').classList.remove('idle'); $('#sbInput').value = ''; $('#sbCount').textContent = '0/60';
   $('#sbMeta').textContent = 'ТЪРСЯ СИГНАЛ…'; SB.scr = true; $('#sbWord').classList.add('scr');
   SB.rate = 45; SB.boost = 0.45;
   const [ai] = await Promise.all([aiAnswer(q), sleep(900 + Math.random() * 1100)]);
@@ -1301,6 +1359,9 @@ function spiritFrame(t, dt) {
     $('#sbFreq').textContent = SB.freq.toFixed(1); $('#sbNeedle').style.left = ((SB.freq - 87.5) / 20.5 * 100) + '%';
     $('#sbRate').textContent = SB.rate; $('#sbDis').textContent = Math.round(clamp(30 + E.v * 6 + SB.boost * 30 + Math.random() * 8, 0, 99));
     if (SB.scr) $('#sbWord').textContent = scramble(4 + Math.floor(Math.random() * 3));
+    const live = $('#sbLive'), lt = $('#sbLiveT');
+    const st = SB.busy ? ['ТЪРСЯ СИГНАЛ…', 'busy'] : SB.holding ? ['СЛУШАМ…', 'busy'] : SB.on ? [`СВЪРЗАНО: ${SB.freq.toFixed(1)} MHz · ШУМ ${$('#sbDis').textContent}% · ${aiAddr() ? 'AI' : 'ОФЛАЙН'}`, 'on'] : ['СЕСИЯТА Е СПРЯНА', 'off'];
+    if (lt.textContent !== st[0]) lt.textContent = st[0]; live.dataset.s = st[1];
   }
   SB.boost = Math.max(0, SB.boost - dt * 0.00035);
   const target = clamp(0.1 + (E.v - 1.3) / 5 + SB.boost * 0.75 + (SB.holding ? 0.3 : 0), 0, 1);
@@ -1330,18 +1391,21 @@ function renderSessions() {
   const status = `<div class="glass status"><span>СТАТУС: <b>${REC.mr ? 'ЗАПИС' : 'ГОТОВ'}</b></span><span>EMF <b id="sesEmf">${E.v.toFixed(2)}</b> mG</span></div>`;
   if (!items.length) { $('#sesList').innerHTML = status + `<div class="empty">Няма сесии тук.<br>Натисни микрофона долу вдясно за нов EVP запис или задай въпрос в Spirit Box.</div>`; return; }
   $('#sesList').innerHTML = status + items.map(s => {
-    const hot = s.peak >= 3, tint = s.peak >= 4.5 ? 'rgba(200,90,75,.09)' : hot ? 'rgba(217,138,60,.08)' : 'rgba(79,163,138,.06)';
+    const hot = s.peak >= 3, tint = s.peak >= 4.5 ? 'rgba(200,90,75,.12)' : hot ? 'rgba(217,138,60,.1)' : 'rgba(79,163,138,.07)';
+    const edge = s.peak >= 4.5 ? '#C85A4B' : hot ? '#D98A3C' : s.peak >= 1.5 ? '#4FA38A' : '#3A4350';
+    const spec = resample(s.peaks || [], 48).map((v, i) => `<rect x="${i * 2.0833}" y="0" width="1.7" height="6" rx=".5" fill="${edge}" opacity="${(0.12 + v * 0.88).toFixed(2)}"/>`).join('');
     const tags = [];
     if (s.type === 'spirit') tags.push(`<span class="tag">ВЪПРОСИ · ${s.words.length}</span>`);
     const ev = (s.marks || []).find(m => m.k === 'evp'); if (ev && s.type === 'evp') tags.push(`<span class="tag">EVP @ ${mmss(ev.t)}</span>`);
     if (s.type === 'evp' && !(s.marks || []).length) tags.push('<span class="tag">ТИХО</span>');
     if (s.fav) tags.push('<span class="tag">★</span>');
-    return `<button class="glass ses-card" data-id="${esc(s.id)}" type="button" style="--tint:${tint}">
+    return `<button class="glass ses-card brk" data-id="${esc(s.id)}" type="button" style="--tint:${tint};--edge:${edge}">
       <span class="shade"></span>${picon(s.place, 'bgic')}
       <span class="row"><span class="ttl">${picon(s.place)}#${String(s.n).padStart(3, '0')} · ${esc(PLACE_NAME[s.place] || 'Друго')}</span><span class="mono" style="font-size:11.5px;color:var(--tx2)">${mmss(s.dur)}</span></span>
       <span class="when">${fmtWhen(s.ts)}${s.demo ? ' · демо' : ''}</span>
       <span class="bot"><span class="tags"><span class="tag ${s.peak >= 4.5 ? 'r' : 'a'}">${(+s.peak).toFixed(1)} mG ПИК</span>${tags.join('')}</span>
       ${miniWave(s.peaks, hot ? '#D98A3C' : '#6E7C88')}<span class="pl" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5l7 4.5-7 4.5z" fill="#D98A3C"/></svg></span></span>
+      <svg class="spec" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">${spec}</svg>
     </button>`;
   }).join('');
   $$('#sesList .ses-card').forEach(c => c.addEventListener('click', () => { haptic('tick'); openDetail(c.dataset.id); }));
@@ -1591,7 +1655,15 @@ $('#btnWipe').addEventListener('click', async () => {
 });
 hooks.enter['s-settings'] = () => renderSettings();
 let setT = 0;
-function settingsFrame(t) { if (t - setT > 300) { setT = t; $('#setEmf').textContent = `Текущо: ${E.v.toFixed(2)} mG · ${E.src}`; } }
+function settingsFrame(t) {
+  if (t - setT > 300) { setT = t; $('#setEmf').textContent = `Текущо: ${E.v.toFixed(2)} mG · ${E.src}`; }
+  const c = fit($('#setCurve')), x = c.getContext('2d'), w = c.width, h = c.height, d = DPR(); x.clearRect(0, 0, w, h);
+  const hi = E.spike > 0.8, col = hi ? '#C85A4B' : '#4FA38A';
+  x.beginPath();
+  for (let i = 0; i <= 80; i++) { const px = i / 80 * w, k = t * 0.006 + i * 0.5, amp = (0.18 + Math.min(1, E.v / 6)) * h * 0.4;
+    const py = h / 2 + Math.sin(k) * amp * Math.sin(i / 80 * Math.PI) + Math.sin(k * 2.7) * amp * 0.35 + (Math.random() - 0.5) * h * 0.06; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+  x.strokeStyle = col; x.lineWidth = 1.5 * d; x.shadowColor = col; x.shadowBlur = 6 * d; x.stroke(); x.shadowBlur = 0;
+}
 
 /* =====================================================================
    7. PRO

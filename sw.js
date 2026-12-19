@@ -1,5 +1,5 @@
 // Pneuma – офлайн кеш (първо мрежата, после кеша)
-const CACHE = 'pneuma-v4';
+const CACHE = 'pneuma-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

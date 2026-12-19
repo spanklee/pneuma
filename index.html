@@ -633,7 +633,7 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:8px}
 /* ======== НАСТРОЙКА: адрес на AI духа (Cloudflare Worker) ========
    Сложи тук адреса си, напр. 'https://pneuma-ai.ivan.workers.dev',
    или го въведи в приложението: Настройки → AI дух.                 */
-const AI_URL = '';
+const AI_URL = 'https://pneuma-ai.svetoslav-kaikov.workers.dev';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1180,21 +1180,33 @@ function spiritStop() {
 }
 const aiAddr = () => (S.aiUrl || AI_URL || '').trim().replace(/\/$/, '');
 let aiWarned = false;
-async function aiAnswer(q) {
-  const url = aiAddr(); if (!url) return null;
+async function aiCall(q) {
+  const url = aiAddr(); if (!url) return { err: 'Няма въведен адрес' };
   const hist = SB.sess ? SB.sess.words.filter(w => w.q && w.w).slice(-8).map(w => ({ q: w.q, a: w.w })) : [];
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  let r;
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+    r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
       body: JSON.stringify({ question: q, tone: S.tone, len: S.len, place: PLACE_NAME[S.place] || '', history: hist }) });
-    clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json(); const a = String(d.answer || '').trim().slice(0, 40);
-    return a || '…';
   } catch (e) {
     clearTimeout(to);
-    if (!aiWarned) { aiWarned = true; toast('AI духът не отговаря – използвам офлайн отговори. Провери връзката в Настройки.', 3800); }
-    return null;
+    return { err: e.name === 'AbortError' ? 'Духът не отговори навреме (12 сек).' : 'Няма връзка с Worker-а. Провери адреса и дали в Cloudflare е поставен новият worker.js.' };
   }
+  clearTimeout(to);
+  const txt = await r.text(); let d = null; try { d = JSON.parse(txt); } catch (e) { }
+  if (!d) return { err: /hello world/i.test(txt) ? 'В Worker-а още е „Hello World“ – постави кода от worker.js и натисни Deploy.' : 'Worker-ът върна странен отговор (HTTP ' + r.status + ').' };
+  if (d.answer) return { a: String(d.answer).trim().slice(0, 40) || '…' };
+  if (d.error === 'origin') return { err: 'ALLOWED_ORIGIN не съвпада. Трябва да е ' + location.origin + ' (или *).' };
+  if (d.error === 'no_key') return { err: 'Липсва GEMINI_API_KEY в Cloudflare.' };
+  if (d.error === 'upstream') return { err: 'Gemini отказа (' + d.status + ')' + (d.status === 429 ? ': изчерпан безплатен лимит – опитай след малко.' : d.status === 400 || d.status === 403 ? ': провери GEMINI_API_KEY.' : '') + (d.message ? ' ' + d.message : '') };
+  return { err: 'Грешка: ' + (d.error || r.status) };
+}
+async function aiAnswer(q) {
+  if (!aiAddr()) return null;
+  const res = await aiCall(q);
+  if (res.a) return res.a;
+  if (!aiWarned) { aiWarned = true; toast('AI духът не отговаря – използвам офлайн думи. ' + res.err, 5000); }
+  return null;
 }
 async function askSpirit(q) {
   if (SB.busy) return; q = (q || '').trim();
@@ -1456,8 +1468,8 @@ hooks.leave['s-detail'] = () => plStop();
 function renderSettings() {
   $$('.sw').forEach(b => b.setAttribute('aria-checked', S[b.dataset.k] ? 'true' : 'false'));
   $$('#toneSeg button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === S.tone ? 'true' : 'false'));
-  $('#lenSel').value = S.len; $('#noiseVol').value = S.noiseVol; $('#aiUrl').value = S.aiUrl || AI_URL;
-  if (!$('#aiTxt').dataset.busy) $('#aiTxt').textContent = aiAddr() ? 'Свързан адрес – натисни „Провери“' : 'Не е свързан – духът използва офлайн думи'; $('#zeroTxt').textContent = 'Отместване: ' + S.baseline.toFixed(2) + ' mG';
+  $('#lenSel').value = S.len; $('#noiseVol').value = S.noiseVol; $('#aiUrl').value = S.aiUrl || AI_URL; $('#aiUrl').placeholder = AI_URL || 'https://….workers.dev';
+  if (!$('#aiTxt').dataset.busy) $('#aiTxt').textContent = aiAddr() ? (S.aiUrl ? 'Собствен адрес – натисни „Провери“' : 'Вграден адрес – работи за всички. Натисни „Провери“') : 'Не е свързан – духът използва офлайн думи'; $('#zeroTxt').textContent = 'Отместване: ' + S.baseline.toFixed(2) + ' mG';
   updateGyroUI();
 }
 function updateGyroUI() {
@@ -1478,12 +1490,11 @@ $$('#toneSeg button').forEach(b => b.addEventListener('click', () => { S.tone = 
 $('#lenSel').addEventListener('change', e => { S.len = e.target.value; saveS(); });
 $('#aiUrl').addEventListener('change', e => { let v = e.target.value.trim(); if (v && !/^https:\/\//i.test(v)) v = 'https://' + v.replace(/^\w+:\/\//, ''); S.aiUrl = v; e.target.value = v; saveS(); aiWarned = false; renderSettings(); });
 $('#aiTest').addEventListener('click', async () => {
-  const el = $('#aiTxt'); S.aiUrl = $('#aiUrl').value.trim(); saveS(); aiWarned = true;
+  const el = $('#aiTxt'); S.aiUrl = $('#aiUrl').value.trim(); saveS();
   if (!aiAddr()) { el.textContent = 'Първо въведи адреса на AI духа'; return; }
   el.dataset.busy = '1'; el.textContent = 'Питам духа…';
-  const a = await aiAnswer('Има ли някой тук?'); delete el.dataset.busy; aiWarned = false;
-  if (a) { el.textContent = 'Работи ✓ Отговор: ' + a; haptic('pulse'); }
-  else el.textContent = 'Няма отговор. Провери адреса, ALLOWED_ORIGIN и ключа в Cloudflare.';
+  const res = await aiCall('Има ли някой тук?'); delete el.dataset.busy; aiWarned = false;
+  if (res.a) { el.textContent = 'Работи ✓ Отговор: ' + res.a; haptic('pulse'); } else el.textContent = '✗ ' + res.err;
 });
 $('#btnCal').addEventListener('click', async () => {
   const b = $('#btnCal'); b.disabled = true; $('#setState').textContent = 'КАЛИБРИРАНЕ…'; let sum = 0, n = 0;
